@@ -32,6 +32,7 @@ used-car-prices-regression/
 │   └── columns.json      # Model metadata, reference year, and UI dropdown options
 ├── notebooks/            # Exploratory data analysis & data cleaning notebooks
 ├── templates/            # HTML templates for the web interface
+├── .gitignore
 ├── train.py              # Model training and metadata export script
 ├── requirements.txt      # Python dependencies
 └── README.md
