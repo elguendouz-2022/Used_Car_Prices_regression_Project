@@ -1,0 +1,7 @@
+__pycache__/
+.ipynb_checkpoints/
+venv/
+env/
+.DS_Store
+# Uncomment the line below if your dataset is larger than 100MB
+# data/*.csv
