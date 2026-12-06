@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USA Used Car Price Estimator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 30px; }
+        .container { max-width: 720px; margin: auto; background: #fff; padding: 28px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { margin-top: 0; color: #1f2937; text-align: center; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+        label { display: block; font-weight: bold; margin-bottom: 6px; color: #374151; font-size: 14px; }
+        select, input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        button { width: 100%; margin-top: 22px; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        .result { margin-bottom: 24px; padding: 18px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; text-align: center; }
+        .price { font-size: 32px; font-weight: bold; color: #065f46; margin: 6px 0; }
+        .range { font-size: 14px; color: #047857; }
+        .error { margin-bottom: 16px; padding: 12px; background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; border-radius: 6px; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>USA Used Car Price Estimator</h1>
+
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    {% if prediction %}
+    <div class="result">
+        <div>Estimated Market Value</div>
+        <div class="price">{{ prediction }}</div>
+        <div class="range">Expected Range (± MAE): {{ price_range }}</div>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <div class="grid">
+            <div>
+                <label for="manufacturer">Manufacturer</label>
+                <select id="manufacturer" name="manufacturer" required onchange="updateModels()">
+                    {% for make in make_models.keys() | sort %}
+                        <option value="{{ make }}" {% if form_data.get('manufacturer') == make %}selected{% endif %}>
+                            {{ make | title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="model">Model</label>
+                <select id="model" name="model" required></select>
+            </div>
+
+            <div>
+                <label for="year">Year</label>
+                <input type="number" id="year" name="year" min="1995" max="{{ reference_year }}"
+                       value="{{ form_data.get('year', 2018) }}" required>
+            </div>
+
+            <div>
+                <label for="odometer">Mileage (Odometer)</label>
+                <input type="number" id="odometer" name="odometer" min="0" max="500000"
+                       value="{{ form_data.get('odometer', 65000) }}" required>
+            </div>
+
+            <div>
+                <label for="cylinders">Cylinders (0 for Electric)</label>
+                <select id="cylinders" name="cylinders" required>
+                    {% for c in [0, 3, 4, 5, 6, 8, 10, 12] %}
+                        <option value="{{ c }}" {% if form_data.get('cylinders', '4')|int == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="condition">Condition</label>
+                <select id="condition" name="condition" required>
+                    {% for opt in options['condition'] %}
+                        <option value="{{ opt }}" {% if form_data.get('condition') == opt %}selected{% endif %}>{{ opt | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="fuel">Fuel Type</label>
+                <select id="fuel" name="fuel" required>
+                    {% for opt in options['fuel'] %}
+                        <option value="{{ opt }}" {% if form_data.get('fuel') == opt %}selected{% endif %}>{{ opt | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="transmission">Transmission</label>
+                <select id="transmission" name="transmission" required>
+                    {% for opt in options['transmission'] %}
+                        <option value="{{ opt }}" {% if form_data.get('transmission') == opt %}selected{% endif %}>{{ opt | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="drive">Drivetrain</label>
+                <select id="drive" name="drive" required>
+                    {% for opt in options['drive'] %}
+                        <option value="{{ opt }}" {% if form_data.get('drive') == opt %}selected{% endif %}>{{ opt | upper }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="type">Body Type</label>
+                <select id="type" name="type" required>
+                    {% for opt in options['type'] %}
+                        <option value="{{ opt }}" {% if form_data.get('type') == opt %}selected{% endif %}>{{ opt | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="title_status">Title Status</label>
+                <select id="title_status" name="title_status" required>
+                    {% for opt in options['title_status'] %}
+                        <option value="{{ opt }}" {% if form_data.get('title_status') == opt %}selected{% endif %}>{{ opt | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="state">State</label>
+                <select id="state" name="state" required>
+                    {% for opt in options['state'] %}
+                        <option value="{{ opt }}" {% if form_data.get('state') == opt %}selected{% endif %}>{{ opt | upper }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <button type="submit">Estimate Price</button>
+    </form>
+</div>
+
+<script>
+    const makeModels = {{ make_models | tojson }};
+    const selectedModel = {{ form_data.get('model', '') | tojson }};
+
+    function updateModels() {
+        const make = document.getElementById("manufacturer").value;
+        const modelSelect = document.getElementById("model");
+        const models = makeModels[make] || ["other"];
+
+        modelSelect.innerHTML = "";
+        models.forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m.replace(/\b\w/g, l => l.toUpperCase());
+            if (m === selectedModel) opt.selected = true;
+            modelSelect.appendChild(opt);
+        });
+    }
+
+    window.onload = updateModels;
+</script>
+</body>
+</html>
