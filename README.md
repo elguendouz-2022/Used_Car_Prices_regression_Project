@@ -15,8 +15,8 @@ Pricing used vehicles accurately is challenging due to wide variations across ma
 
 ## 📊 Model Performance
 Evaluated on a 20% hold-out test set:
-* **R² Score:** `0.8805`
-* **Mean Absolute Error (MAE):** `$2,956.29`
+* **R² Score:** `0.8609`
+* **Mean Absolute Error (MAE):** `$3,207.93`
 
 ---
 
